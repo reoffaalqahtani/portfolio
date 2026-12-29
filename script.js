@@ -17,20 +17,24 @@ const FORM_ENDPOINT = '';
  *   To add one: put its image in assets/projects/ (1200 × 750), copy a block, edit it.
  *   url         live site or repository; opens in a new tab
  *   tags        plain text, or { en, ar } when the word needs translating
+ *   badge       optional label on the image, e.g. { en: 'Live Site', ar: 'موقع حي' }
  *   placeholder delete this line once the project is real; it shows the "Placeholder" badge
  */
 const PROJECTS = [
   {
-    placeholder: true,
-    image: 'assets/projects/project-1.svg',
-    url: 'https://github.com/reoffaalqahtani',
-    title: { en: 'Website project', ar: 'مشروع موقع' },
+    badge: { en: 'Live Site', ar: 'موقع حي' },
+    image: 'assets/boursat-al-amal.jpg',
+    url: 'https://borst-m.com/',
+    title: { en: "Business Exchange (Boursat Al-A'mal)", ar: 'بورصة الأعمال' },
     summary: {
-      en: 'Replace with one sentence: who the site is for and what it helps them do.',
-      ar: 'استبدلي هذا النص بجملة واحدة: لمن الموقع، وما الذي يساعدهم على إنجازه.',
+      en: 'A multi-category Arabic platform connecting business services, designed with a clear, responsive RTL interface across desktop and mobile.',
+      ar: 'منصة عربية متعددة الأقسام لربط خدمات الأعمال، صُممت واجهتها لتكون واضحة ومتجاوبة مع اتجاه RTL عبر الكمبيوتر والجوال.',
     },
-    alt: { en: 'Placeholder drawing of a website in a browser window', ar: 'رسم مؤقت لموقع داخل نافذة متصفح' },
-    tags: ['HTML', 'CSS', 'JavaScript'],
+    alt: {
+      en: "The Boursat Al-A'mal website on a desktop browser and a phone, with a dark header and cards for each business service",
+      ar: 'موقع بورصة الأعمال على متصفح كمبيوتر وعلى جوال، بواجهة علوية داكنة وبطاقات لأقسام خدمات الأعمال',
+    },
+    tags: ['HTML', 'CSS', 'JavaScript', 'RTL UI', 'Responsive'],
   },
   {
     placeholder: true,
@@ -114,6 +118,8 @@ const store = {
 /* ==========================================================================
    Project cards
    ========================================================================== */
+const badgeOf = (project) => (project.placeholder ? TEXT.placeholder : project.badge);
+
 function renderProjects() {
   $('cards').innerHTML = PROJECTS.map((p) => `
     <li class="card-slot"><div class="card">
@@ -126,7 +132,7 @@ function renderProjects() {
         <p>${esc(t(p.summary))}</p>
         <ul class="tags" role="list">${p.tags.map((tag) => `<li>${esc(t(tag))}</li>`).join('')}</ul>
       </div>
-      ${p.placeholder ? `<span class="placeholder">${t(TEXT.placeholder)}</span>` : ''}
+      ${badgeOf(p) ? `<span class="badge">${esc(t(badgeOf(p)))}</span>` : ''}
       <span class="spotlight" aria-hidden="true"></span>
     </div></li>`).join('');
 }

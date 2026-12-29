@@ -11,6 +11,7 @@ portfolio/
 └── assets/
     ├── favicon.svg       Browser tab icon
     ├── og-image.png      Picture shown when the link is shared (1200 × 630)
+    ├── boursat-al-amal.jpg
     └── projects/         One preview image per project (1200 × 750)
 ```
 

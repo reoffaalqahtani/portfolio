@@ -221,7 +221,7 @@ h1 { font-size: clamp(2.6rem, 5.4vw, 4.6rem); line-height: 1.02; white-space: pr
 .card:has(a:focus-visible) { outline: 3px solid var(--lilac); outline-offset: 4px; }
 .card p { color: var(--muted); }
 .card .tags { margin-block-start: auto; padding-block-start: 8px; }
-.placeholder {
+.badge {
   position: absolute; inset-block-start: 14px; inset-inline-start: 14px;
   padding: 4px 12px; border-radius: 999px; background: var(--ink); color: var(--on-lilac);
   font-size: .82rem; font-weight: 700;
