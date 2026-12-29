@@ -116,7 +116,7 @@ const store = {
    ========================================================================== */
 function renderProjects() {
   $('cards').innerHTML = PROJECTS.map((p) => `
-    <li class="card">
+    <li class="card-slot"><div class="card">
       <div class="card-media">
         <img src="${esc(p.image)}" alt="${esc(t(p.alt))}" width="1200" height="750" loading="lazy" decoding="async">
       </div>
@@ -127,7 +127,8 @@ function renderProjects() {
         <ul class="tags" role="list">${p.tags.map((tag) => `<li>${esc(t(tag))}</li>`).join('')}</ul>
       </div>
       ${p.placeholder ? `<span class="placeholder">${t(TEXT.placeholder)}</span>` : ''}
-    </li>`).join('');
+      <span class="spotlight" aria-hidden="true"></span>
+    </div></li>`).join('');
 }
 
 /* ==========================================================================
@@ -153,8 +154,9 @@ function applyLanguage(lang) {
   const mark = $('wordmark');
   mark.lang = other;
   mark.dir = other === 'ar' ? 'rtl' : 'ltr';
-  mark.textContent = other === 'ar' ? 'ريوف' : 'Reoof';
+  mark.textContent = other === 'ar' ? 'ريوف' : 'Reof';
 
+  releaseCard();
   renderProjects();
   refreshFormText();
   measureWordmark();
@@ -182,6 +184,58 @@ function measureWordmark() {
   $('i-font').textContent = style.fontFamily.split(',')[0].replace(/"/g, '');
   $('i-fs').textContent = `${Math.round(parseFloat(style.fontSize))}px`;
   $('i-size').textContent = `${mark.offsetWidth} × ${mark.offsetHeight}`;
+}
+
+/* ==========================================================================
+   Signature animation: project cards
+   A light follows the cursor and the card tilts towards it. Listeners sit on
+   the list, so they keep working when the cards are redrawn in another language.
+   ========================================================================== */
+const MAX_TILT = 4; // degrees
+const cards = $('cards');
+let activeSlot = null;
+let frame = 0;
+
+function releaseCard() {
+  cancelAnimationFrame(frame);
+  if (!activeSlot) return;
+  activeSlot.classList.remove('tilting');
+  activeSlot.querySelector('.card').style.transform = '';
+  activeSlot = null;
+}
+
+cards.addEventListener('pointermove', (event) => {
+  // Touch has no hover, so a tilt there would only fight with scrolling
+  if (event.pointerType === 'touch' || reduceMotion.matches) return;
+  const slot = event.target.closest('.card-slot');
+  if (slot !== activeSlot) releaseCard();
+  if (!slot) return;
+  activeSlot = slot;
+
+  cancelAnimationFrame(frame);
+  frame = requestAnimationFrame(() => {
+    const box = slot.getBoundingClientRect();
+    const x = event.clientX - box.left;
+    const y = event.clientY - box.top;
+    const rotateY = (x / box.width - 0.5) * 2 * MAX_TILT;
+    const rotateX = (0.5 - y / box.height) * 2 * MAX_TILT;
+    slot.classList.add('tilting');
+    slot.querySelector('.card').style.transform =
+      `perspective(1000px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg)`;
+    slot.querySelector('.spotlight').style.transform = `translate3d(${x}px, ${y}px, 0)`;
+  });
+});
+cards.addEventListener('pointerleave', releaseCard);
+
+/** Hides the cards only if they start below the screen, then reveals them once. */
+function prepareReveal() {
+  if (reduceMotion.matches || cards.getBoundingClientRect().top < innerHeight) return;
+  cards.classList.add('waiting');
+  new IntersectionObserver(([entry], observer) => {
+    if (!entry.isIntersecting) return;
+    cards.classList.remove('waiting');
+    observer.disconnect();
+  }, { rootMargin: '0px 0px -10% 0px' }).observe(cards);
 }
 
 /* ==========================================================================
@@ -302,20 +356,7 @@ document.addEventListener('keydown', (event) => {
 applyLanguage(root.lang);
 $('year').textContent = new Date().getFullYear();
 new ResizeObserver(measureWordmark).observe($('wordmark'));
-
-// Scroll reveals: hide only what is still below the screen, then show it once
-const revealer = new IntersectionObserver((entries) => {
-  entries.forEach(({ target, isIntersecting }) => {
-    if (!isIntersecting) return;
-    target.classList.remove('waiting');
-    revealer.unobserve(target);
-  });
-}, { rootMargin: '0px 0px -8% 0px' });
-document.querySelectorAll('[data-reveal]').forEach((el) => {
-  if (el.getBoundingClientRect().top < innerHeight) return;
-  el.classList.add('waiting');
-  revealer.observe(el);
-});
+prepareReveal();
 
 // Marks the menu link of the section crossing the middle of the screen
 const spy = new IntersectionObserver((entries) => {

@@ -1,4 +1,4 @@
-# Reoof Al-Qahtani: portfolio
+# Reof Al-Qahtani: portfolio
 
 Plain HTML, CSS and JavaScript. There is nothing to install or build.
 

@@ -132,8 +132,7 @@ h1 { font-size: clamp(2.6rem, 5.4vw, 4.6rem); line-height: 1.02; white-space: pr
 .role { margin-block: 20px 14px; color: var(--lilac); font-size: 1.25rem; font-weight: 500; line-height: 1.45; text-wrap: balance; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-block-start: 34px; }
 
-/* Ambient light: two soft gradients that drift. Only transform is animated,
-   so it stays on the compositor and costs almost nothing. */
+/* Ambient light: two soft, still gradients */
 .aurora, .aurora i { position: absolute; pointer-events: none; }
 .aurora { inset: 0; }
 .aurora i { width: 90vmax; aspect-ratio: 1; border-radius: 50%; }
@@ -166,7 +165,7 @@ h1 { font-size: clamp(2.6rem, 5.4vw, 4.6rem); line-height: 1.02; white-space: pr
   line-height: 1; white-space: nowrap;
 }
 .wordmark[lang="ar"] { font-family: var(--font-ar); font-weight: 700; font-size: 39cqi; padding-block-end: 11cqi; }
-.wordmark[lang="en"] { font-family: var(--font-en); font-weight: 800; font-size: 31cqi; letter-spacing: -.05em; }
+.wordmark[lang="en"] { font-family: var(--font-en); font-weight: 800; font-size: 37cqi; letter-spacing: -.05em; }
 .inspect-tag, .inspect-size { position: absolute; z-index: 1; padding: 4px 10px; background: var(--lilac); color: var(--on-lilac); }
 .inspect-tag { inset: auto auto calc(100% + 1px) -1px; }
 .inspect-size { top: calc(100% + 1px); right: -1px; }
@@ -203,13 +202,16 @@ h1 { font-size: clamp(2.6rem, 5.4vw, 4.6rem); line-height: 1.02; white-space: pr
    ========================================================================== */
 .section-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 8px 24px; }
 .cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--gap); margin-block-start: 40px; }
+/* .card-slot stays still and tracks the pointer; the .card inside it tilts */
+.card-slot { display: grid; }
 .card {
   position: relative; display: flex; flex-direction: column; overflow: hidden;
   border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
-  transition: transform .35s var(--ease), border-color .35s, box-shadow .35s;
+  transition: border-color .3s;
 }
+.card-slot:hover .card { border-color: #cdb4ff8c; }
 .card-media { overflow: hidden; aspect-ratio: 16 / 10; }
-.card-media img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s var(--ease); }
+.card-media img { width: 100%; height: 100%; object-fit: cover; }
 .card-body { display: flex; flex: 1; flex-direction: column; gap: 10px; padding: 24px; }
 .card h3 { font-size: 1.35rem; line-height: 1.35; }
 .card h3 a { text-decoration: none; }
@@ -224,9 +226,11 @@ h1 { font-size: clamp(2.6rem, 5.4vw, 4.6rem); line-height: 1.02; white-space: pr
   padding: 4px 12px; border-radius: 999px; background: var(--ink); color: var(--on-lilac);
   font-size: .82rem; font-weight: 700;
 }
-@media (hover: hover) {
-  .card:hover { transform: translateY(-6px); border-color: #cdb4ff8c; box-shadow: 0 24px 60px -24px #7c3aed99; }
-  .card:hover img { transform: scale(1.03); }
+/* The spotlight: a soft circle that script.js moves under the cursor */
+.spotlight {
+  position: absolute; top: -260px; left: -260px; width: 520px; height: 520px;
+  border-radius: 50%; background: radial-gradient(closest-side, #d9c5ff42, #a274ff1f 45%, #a274ff00);
+  opacity: 0; pointer-events: none;
 }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .tags li { padding: 2px 12px; border: 1px solid #cdb4ff40; border-radius: 999px; color: var(--lilac); font-size: .85rem; }
@@ -290,28 +294,33 @@ textarea { resize: vertical; }
 }
 @media (min-width: 761px) {
   /* An odd project out becomes a wide card, so the grid never ends in a hole */
-  .card:last-child:nth-child(odd) { grid-column: 1 / -1; flex-direction: row; }
-  .card:last-child:nth-child(odd) > * { flex: 1; }
+  .card-slot:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .card-slot:last-child:nth-child(odd) .card { flex-direction: row; }
+  .card-slot:last-child:nth-child(odd) :is(.card-media, .card-body) { flex: 1; }
 }
 
 /* ==========================================================================
-   10. Motion: opt-in, so "reduce motion" visitors get none of it
+   10. Motion
+   The project cards carry the site's one signature animation: they rise in
+   once, then tilt slightly while a light follows the cursor. Only transform,
+   translate and opacity move, so the GPU does the work. Everything else is
+   still, apart from hover/focus feedback and the language cross-fade.
    ========================================================================== */
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
-  .aurora i { animation: drift 24s ease-in-out infinite alternate; }
-  .aurora i:last-child { animation-duration: 32s; animation-direction: alternate-reverse; }
-  .inspect-frame { animation: settle .9s var(--ease) both; }
-  .inspect-panel { animation: settle .9s .15s var(--ease) both; }
-  /* script.js adds .waiting only to blocks still below the screen */
-  [data-reveal] { transition: opacity .7s var(--ease), translate .7s var(--ease); }
-  [data-reveal].waiting { opacity: 0; translate: 0 26px; }
+
+  .card-slot { transition: opacity .7s var(--ease), translate .7s var(--ease); }
+  .card-slot:nth-child(even) { transition-delay: .1s; }
+  .cards.waiting .card-slot { opacity: 0; translate: 0 24px; }
+
+  .card { transition: transform .35s ease-out, border-color .3s; }
+  .spotlight { transition: opacity .35s; }
+  .tilting .card { will-change: transform; }
+  .tilting .spotlight { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
-@keyframes drift { to { transform: translate3d(-9vmax, 7vmax, 0) scale(1.12); } }
-@keyframes settle { from { opacity: 0; transform: translateY(18px); } }
 ::view-transition-group(root) { animation-duration: .28s; }
 
-@media print { [data-reveal].waiting { opacity: 1; translate: none; } }
+@media print { .cards.waiting .card-slot { opacity: 1; translate: none; } }
